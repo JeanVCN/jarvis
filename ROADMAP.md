@@ -4,6 +4,8 @@ Roadmap vivo do projeto Jarvis.
 
 Este arquivo deve ser atualizado quando funcionalidades forem concluidas, iniciadas ou replanejadas.
 
+> Plano futuro consolidado em [Evolução inspirada no OpenJarvis](#evolução-futura-inspirada-no-openjarvis--2026-11-22).
+
 ## Prioridade atual — Jarvis pessoal no WhatsApp
 
 **Objetivo.** Conversar com o Jarvis, delegar tarefas ao OpenCode e acionar
@@ -811,3 +813,203 @@ Pendências registradas em 2026-11-13 (reconciliadas pela prioridade atual acima
 
 Candidatos de segunda rodada permanecem condicionais, conforme a matriz em
 `docs/voice-lab/README.md`. LiveKit e voz batch não foram removidos.
+
+
+## Evolução futura inspirada no OpenJarvis — 2026-11-22
+
+Status: planejamento aprovado para execução futura. A implementação de cada
+entrega deve começar pela inspeção do código vigente e das pendências do piloto.
+Referência analisada: OpenJarvis `c05ebe99e524a269a08d017ce3730a436ab4c46b`.
+Base Jarvis analisada: `23813fd19fa84740281c692a535ff7056376535a`.
+
+### Direção e limites
+
+- Evoluir a implementação própria do Jarvis pessoal. Aproveitar contratos,
+  algoritmos e componentes isolados quando trouxerem benefício concreto.
+- Preservar Go como autoridade para autorização e execução, Python para voz e
+  OpenCode como executor de programação. Usar o perfil GPT autenticado existente
+  para conversa. Manter o orçamento incremental de inferência e serviços em R$ 0.
+- O canal continua no chat Você, com isolamento por conta. O texto do WhatsApp
+  permanece no histórico canônico do WhatsApp. Memórias selecionadas, preferências,
+  estados de execução e métricas têm retenção própria, explicitamente definida.
+- Antes da entrega E1, resolver a semântica de `/code`: o roadmap registra
+  reiniciar a sessão a cada comando, enquanto o roteador analisado alterna o modo.
+  Confirmar a experiência pretendida e reconciliar código, instruções e testes.
+- `/cmd` e o executor físico continuam condicionados à ponte Android/Google Home
+  viável. As entregas abaixo não antecipam a autorização de atuação em dispositivos.
+- Evoluir os contratos existentes. Reavaliar armazenamento e migrações por entrega,
+  aproveitando SQLite por conta e PostgreSQL onde já fizer sentido.
+
+### E1 — Trabalhos acompanháveis e recuperação
+
+Objetivo: acompanhar tarefas demoradas e manter o WhatsApp responsivo.
+
+- Representar trabalho por ID, conta, mensagem de origem, destino, sessão externa,
+  estado, timestamps e referência ao resultado. Estados devem distinguir espera
+  por decisão humana, falha e resultado incerto.
+- Permitir consulta de andamento e cancelamento explícito, distinguindo pedido
+  de cancelamento de cancelamento confirmado. Manter associação entre aprovações,
+  formulários, trabalho e sessão, inclusive após reinício.
+- Separar recepção de mensagens da espera pela conclusão. Preservar a ordem de
+  eventos por conta e limitar fila e concorrência conforme o notebook.
+- Persistir metadados antes de efeitos externos. Consultar estado remoto após
+  timeout antes de permitir repetição de tarefa. Repetir apenas operações com
+  semântica segura, com limite e espera progressiva.
+- Incluir diagnóstico local de pareamento, GPT, OpenCode, STT, bancos e
+  configuração. Exibir no WhatsApp um estado resumido sem credenciais.
+- Detectar chamadas idênticas repetidas, ciclos de ferramentas, excesso de
+  consultas e duração máxima, com tratamento apropriado para polling legítimo.
+
+Critério de aceite: reinício durante uma tarefa recupera o estado sem duplicar
+efeitos. O usuário consulta andamento e responde aprovações enquanto a tarefa
+está ativa. Uma confirmação incerta mantém seu estado visível.
+
+### E2 — Personalidade, memória seletiva e continuidade
+
+Objetivo: tornar o contexto pessoal controlável e reutilizável.
+
+- Compor identidade, preferências, memórias selecionadas e contexto atual em
+  seções com origem e versão. Integrar ao onboarding e à persona existentes.
+- Permitir lembrar, consultar, corrigir e esquecer informações. Guardar assunto,
+  origem, atualização e conta autorizada. A extração automática pode propor
+  memórias, com política explícita antes de persistir.
+- Começar com busca textual. Avaliar busca semântica somente com exemplos reais
+  que demonstrem ganho e custo aceitável em PT-BR.
+- Criar resumo de continuidade para decisões, pendências e próximos passos.
+  Distinguir fatos, hipóteses e tarefas abertas e conservar suas referências.
+- Definir inspeção, reset, exportação e exclusão de contexto, inclusive da thread
+  persistida no Codex. Retomar uma thread nova com contexto selecionado se a
+  anterior expirar ou atingir limite, preservando a identidade da conta.
+- Não copiar automaticamente memória pessoal para sessões OpenCode. Compartilhar
+  contexto entre provedores somente conforme a política definida para os dados.
+
+Critério de aceite: uma preferência corrigida vale após reinício, pode ser
+consultada/apagada e não aparece em outra conta. Uma sessão nova recebe apenas
+os fatos e pendências selecionados para sua finalidade.
+
+### E3 — Capacidades dos provedores e recursos do notebook
+
+Objetivo: encaminhar entradas somente para configurações compatíveis.
+
+- Registrar por provedor/modelo/perfil as capacidades verificadas de texto,
+  imagem, ferramentas, contexto, localização da inferência e disponibilidade.
+  Distinguir catálogo declarado de inferência concluída com a conta real.
+- Validar mídia e capacidades antes da chamada. Informar se a falha foi no
+  download, transcrição, autenticação, limite, modelo ou envio da resposta.
+- Manter destino explícito. Falha não permite transferir conteúdo entre GPT,
+  OpenCode e IoT nem ativar um serviço com cobrança.
+- Carregar modelos locais sob demanda, controlar threads, concorrência e tempo
+  ocioso. Medir STT e Ollama com os demais serviços ativos no i5/8 GB antes de
+  definir limites e políticas de liberação.
+
+Critério de aceite: mídia incompatível é identificada antes da inferência,
+indisponibilidade não muda o destino e o perfil local funciona no orçamento
+de memória medido. Escolha automática de modelo fica para uma etapa posterior
+com resultados suficientes.
+
+### E4 — Skills e rotinas reutilizáveis
+
+Objetivo: padronizar tarefas repetidas com execução verificável.
+
+- Manter catálogo pequeno de instruções especializadas e rotinas estruturadas.
+  Carregar orientação detalhada apenas quando a tarefa precisar.
+- Declarar entradas, ferramentas, recursos permitidos, etapas, resultados
+  esperados, dependências e pontos de confirmação.
+- Selecionar inicialmente poucas rotinas reais do usuário, como revisar projeto,
+  explicar erro ou preparar resumo de fontes escolhidas.
+- Delegar programação ao OpenCode. Uma futura rotina IoT passa pelo executor
+  tipado e pela autorização do Core.
+- Versionar instruções e registrar origem/licença de componentes importados.
+  Uma skill descreve como executar uma tarefa e não concede permissões.
+
+Critério de aceite: entradas equivalentes seguem as etapas previstas e falhas
+interrompem as etapas dependentes, com indicação do que já foi concluído.
+
+### E5 — Conectores pessoais e busca por fontes
+
+Objetivo: consultar informação útil e atualizada com procedência.
+
+- Escolher com o usuário as primeiras fontes. Candidatos incluem RSS,
+  notificações GitHub e agenda. Começar por leitura e consultas sob demanda.
+- Normalizar itens com fonte, identificador externo, data, referência ao original
+  e conta autorizada.
+- Implementar sincronização incremental com cursor, deduplicação, recuperação,
+  propagação de atualização e exclusão e revogação de credenciais.
+- Oferecer busca com filtros por fonte e período. Adicionar recuperação semântica
+  e reordenação apenas quando a avaliação demonstrar benefício.
+- Considerar MCP como adaptador de ferramentas selecionadas, com contratos,
+  recursos e autorização validados pelo Jarvis.
+
+Critério de aceite: uma sincronização interrompida retoma do cursor confirmado,
+atualizações não duplicam itens e a remoção/revogação da fonte tem efeito definido
+sobre o índice e os dados persistidos.
+
+### E6 — Lembretes, resumos e monitoramento
+
+Objetivo: oferecer assistência recorrente pelo mesmo WhatsApp.
+
+- Criar agenda local persistente com execução pontual/recorrente, fuso por conta,
+  pausa, cancelamento e política explícita para horários perdidos ou indisponibilidade.
+- Resolver verificações determinísticas sem inferência quando possível. Acionar
+  modelo para interpretar ou resumir dados selecionados.
+- Começar por lembrete e resumo diário com fontes, horário e frequência escolhidos
+  pelo usuário. Evoluir para monitoramentos que avisem sobre mudanças relevantes.
+- Deduplicar notificações e separar estado de execução de estado de entrega.
+  Definir como reenviar um resultado sem repetir a ação que o produziu.
+- Aplicar janela de silêncio e limites configuráveis. Rotinas recorrentes que
+  produzam efeitos precisam de autorização para esse escopo.
+
+Critério de aceite: lembrete sobrevive ao reinício e pode ser cancelado, resumo
+vai à conta correta e monitoramento avisa uma vez por mudança relevante.
+
+### Trabalho transversal — telemetria, dados e avaliação
+
+- Medir recepção, fila, download, STT, inferência, OpenCode e entrega, incluindo
+  tempo até primeira resposta, erros, tokens e recursos quando disponíveis.
+  Usar metadados por padrão e indicar métricas estimadas.
+- Validar permissões por ferramenta e recurso no Core. Conteúdo externo e mídia
+  conservam a origem e não autorizam execução por si. Propagar a política de
+  destino dos dados para saídas de ferramentas e conectores.
+- Construir casos de avaliação do próprio usuário com texto, imagens, notas de
+  voz PT-BR, falhas, reinícios e isolamento de contas. Usar testes de execução
+  além de avaliações por modelo.
+- Futuramente, propor melhorias de prompt/configuração a partir de falhas.
+  Avaliar candidatos em casos separados, promover versões com ganho comprovado
+  e manter reversão. Treinamento de pesos não é requisito destas entregas.
+- Reutilizar código somente após verificar licença e dependências da versão
+  escolhida. Não presumir que toda documentação do OpenJarvis corresponde ao
+  caminho de execução ativo.
+
+### Sequência, dependências e decisões futuras
+
+| Entrega | Dependências principais |
+|---|---|
+| E1 | Inspeção atual, resolução do comportamento de /code e validação do transporte. |
+| E2 | Identidade e isolamento por conta e política de retenção. |
+| E3 | Casos de avaliação e medições no notebook. Pode apoiar E1/E2 incrementalmente. |
+| E4 | Contratos e permissões de execução. |
+| E5 | Política de dados, escolha das fontes e autorização de conexão. |
+| E6 | Execuções persistentes, entrega recuperável e fontes necessárias disponíveis. |
+
+Definir antes de cada implementação: escopo mínimo, contratos afetados,
+armazenamento, migração de dados existentes, retenção, limites, testes e aceite.
+A autorização de planejamento registra a direção futura, com recursos ainda
+pendentes de implementação e de validação em dispositivo real.
+
+### Fontes para a execução futura
+
+Base dos links: revisão analisada, com código que pode divergir da documentação.
+
+- [Executor e recuperação](https://github.com/open-jarvis/OpenJarvis/blob/c05ebe99e524a269a08d017ce3730a436ab4c46b/src/openjarvis/agents/executor.py)
+- [Proteção contra loops](https://github.com/open-jarvis/OpenJarvis/blob/c05ebe99e524a269a08d017ce3730a436ab4c46b/src/openjarvis/agents/loop_guard.py)
+- [Composição de prompts](https://github.com/open-jarvis/OpenJarvis/blob/c05ebe99e524a269a08d017ce3730a436ab4c46b/src/openjarvis/prompt/builder.py)
+- [Conhecimento com procedência](https://github.com/open-jarvis/OpenJarvis/blob/c05ebe99e524a269a08d017ce3730a436ab4c46b/src/openjarvis/connectors/store.py)
+- [Runtimes e provedores](https://github.com/open-jarvis/OpenJarvis/blob/c05ebe99e524a269a08d017ce3730a436ab4c46b/docs/architecture/engine.md)
+- [Skills](https://github.com/open-jarvis/OpenJarvis/blob/c05ebe99e524a269a08d017ce3730a436ab4c46b/docs/user-guide/skills.md)
+- [Workflows](https://github.com/open-jarvis/OpenJarvis/blob/c05ebe99e524a269a08d017ce3730a436ab4c46b/src/openjarvis/workflow/engine.py)
+- [Sincronização incremental](https://github.com/open-jarvis/OpenJarvis/blob/c05ebe99e524a269a08d017ce3730a436ab4c46b/src/openjarvis/connectors/sync_engine.py)
+- [Agendador](https://github.com/open-jarvis/OpenJarvis/blob/c05ebe99e524a269a08d017ce3730a436ab4c46b/docs/user-guide/scheduler.md)
+- [MCP](https://github.com/open-jarvis/OpenJarvis/blob/c05ebe99e524a269a08d017ce3730a436ab4c46b/docs/user-guide/mcp-external-servers.md)
+- [Diagnóstico](https://github.com/open-jarvis/OpenJarvis/blob/c05ebe99e524a269a08d017ce3730a436ab4c46b/src/openjarvis/cli/doctor_cmd.py)
+- [Avaliações](https://github.com/open-jarvis/OpenJarvis/blob/c05ebe99e524a269a08d017ce3730a436ab4c46b/docs/user-guide/evaluations.md)
+- [Otimização avaliada](https://github.com/open-jarvis/OpenJarvis/blob/c05ebe99e524a269a08d017ce3730a436ab4c46b/docs/user-guide/llm-guided-spec-search.md)

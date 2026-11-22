@@ -863,3 +863,26 @@ Status: planejada.
 - A interpretação fica no notebook. A comunicação com o dispositivo depende
   do conector residencial escolhido. A trilha A0–A5 mantém a validação real
   de pareamento, permissões e transporte do dispositivo.
+
+### 2026-11-22 - Evolução incremental inspirada no OpenJarvis
+
+Status: planejada.
+
+Contexto:
+
+- Análise da revisão OpenJarvis c05ebe99 identificou ideias aplicáveis ao Jarvis
+  pessoal em continuidade, memória, capacidades, rotinas e automações.
+
+Decisao:
+
+- Organizar a evolução em E1–E6, com critérios e dependências no
+  [ROADMAP.md](ROADMAP.md#evolução-futura-inspirada-no-openjarvis--2026-11-22).
+- Preservar o Jarvis próprio e a divisão de autoridade entre Core, GPT e OpenCode.
+  Registrar as melhorias como futuras e reutilizar componentes seletivamente.
+- Associar telemetria e avaliação às entregas. IoT continua condicionado à
+  viabilidade da ponte residencial e à autorização por dispositivo.
+
+Impacto:
+
+- Próximas implementações devem revisar o estado real, a política de dados e os
+  critérios da entrega escolhida antes de alterar contratos e armazenamento.
